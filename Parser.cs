@@ -1,0 +1,127 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace sicxe_assembler
+{
+    internal static class Parser
+    {
+        private static string[] directives = ["BYTE", "WORD", "RESB", "RESW", "START", 
+            "END", "BASE", "LTORG", "EQU", "ORG", "USE", "CSECT", "EXTDEF", "EXTREF"];
+
+        public static void Parse(List<AssemblyLine> lines)
+        {
+
+            foreach (var line in lines)
+            {
+                if (String.IsNullOrWhiteSpace(line.Text)) // Disregard blank lines
+                {
+                    line.LineType = LineType.Empty;
+                    continue;
+                }
+
+                if (line.Text[0] == '.') // Disregard comment lines
+                {
+                    line.LineType = LineType.Empty;
+                    continue;
+                }
+
+                String text = line.Text;
+                String[] parts;
+
+                // Parse the label
+                if (!char.IsWhiteSpace(text[0]))
+                {
+                    parts = Split(text); // -> [label, the rest]
+
+                    line.Label = parts[0].ToUpper();
+
+                    text = parts[1];
+                }
+                else
+                {
+                    text = text.TrimStart();
+                    line.Label = "";
+                }
+
+                // Parse the instruction
+
+                if (String.IsNullOrEmpty(text) || text[0] == '.' || text[0] == ';')
+                {
+                    continue;
+                }
+
+                parts = Split(text); // -> [instruction, the rest]
+                line.Instruction = parts[0].ToUpper();
+                 
+                if (directives.Contains(line.Instruction))
+                {
+                    line.LineType = LineType.Directive;
+                }
+                else
+                {
+                    line.LineType = LineType.Instruction;
+                }
+
+                    text = parts[1];
+
+                if (String.IsNullOrEmpty(text) || text[0] == '.' || text[0] == ';')
+                {
+                    continue;
+                }
+
+                // Parsing the operand
+
+                parts = Split(text); // -> [operand, the rest]
+                var operandParts = parts[0].Split(",");
+
+                line.Operand1 = operandParts[0];
+
+                if (operandParts.Length > 1)
+                {
+                    line.Operand2 = operandParts[1];
+                }
+            }
+        }
+
+        private static String[] Split(String text)
+        {
+            var parts = new String[2];
+            int i = 0;
+            bool quote = false;
+
+            for (i = 0; i < text.Length; i++)
+            {
+                if (text[i] == '\'')
+                {
+                    if (!quote)
+                    {
+                        quote = true;
+                    }
+                    else
+                    {
+                        quote = false;
+                    }
+                }
+                if (!quote && char.IsWhiteSpace(text[i]))
+                {
+                    break;
+                }
+            }
+
+            parts[0] = text.Substring(0, i);
+
+            if (i < text.Length) {
+                parts[1] = text.Substring(i).TrimStart();
+            }
+            else
+            {
+                parts[1] = "";
+            }
+
+            return parts;
+        }
+    }
+}
