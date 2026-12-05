@@ -9,6 +9,8 @@ namespace sicxe_assembler
     internal class ObjectBuilder
     {
         private List<TextRecord> textRecords = new List<TextRecord>();
+        private List<ModificationRecord> modRecords = new List<ModificationRecord>();
+
         private TextRecord currentRecord = null;
         private int nextAddress;
 
@@ -19,6 +21,13 @@ namespace sicxe_assembler
         {
             HeaderRecord.StartAddress = startAddress;
             HeaderRecord.ProgramName = ProgramName;
+        }
+
+        public void AddModRecord(int startAddress, int halfByteLength, char modificationFlag = '+', string externalSymbol = "")
+        {
+            ModificationRecord mod = new ModificationRecord() { StartAddress = startAddress, HalfByteLength = halfByteLength, ModificationFlag = modificationFlag, ExternalSymbol = externalSymbol };
+            modRecords.Add(mod);
+
         }
 
         public void AddObjectCode(int address, params byte[] data)
@@ -44,6 +53,11 @@ namespace sicxe_assembler
                 file.WriteLine(HeaderRecord);
 
                 foreach (var record in textRecords)
+                {
+                    file.WriteLine(record);
+                }
+
+                foreach (var record in modRecords)
                 {
                     file.WriteLine(record);
                 }

@@ -1,0 +1,54 @@
+000001      COPY    START   0       .copy the file form INPUT to OUTPUT  
+000002 0000 FIRST   STL     RETADR  .Save Return address                 17202D
+000003 0003         LDB     #LENGTH .establish base register             69202D
+000004              BASE    LENGTH                                       
+000005 0006 CLOOP   +JSUB   RDREC   .Read INPUT Record                   4B101036
+000006 000A         LDA     LENGTH  .Test for EOF (Length = 0)           034000
+000007 000D         COMP    #0                                           292FF0
+000008 0010         JEQ     ENDFIL  .Exit if EOF found                   332007
+000009 0013         +JSUB   WRREC   .Write OUTPUT Record                 4B10105D
+000010 0017         J       CLOOP   .Loop                                3F2FEC
+000011 001A ENDFIL  LDA     EOF     .Insert End Of File Marker           032010
+000012 001D         STA     BUFFER                                       0F4003
+000013 0020         LDA     #3      .Set LENGTH = 3                      012FE0
+000014 0023         STA     LENGTH                                       0F4000
+000015 0026         +JSUB   WRREC   .write EOF                           4B10105D
+000016 002A         J       @RETADR .Return to Caller                    3E2003
+000017 002D EOF     BYTE    C'EOF'                                       454F46
+000018 0030 RETADR  RESW    1                                            
+000019 0033 LENGTH  RESW    1       .LENGTH of Record                    
+000020 0036 BUFFER  RESB    4096    .4096-BYTE Buffer area               
+000021      .                                                            
+000022      .       SUBROUTINE TO READ RECORD INTO BUFFER                
+000023      .                                                            
+000024 1036 RDREC   CLEAR   X       .Clear Loop counter                  B410
+000025 1038         CLEAR   A       .Clear A to Zero                     B400
+000026 103A         CLEAR   S       .Clear S to Zero                     B440
+000027 103C         +LDT    #4096                                        75101000
+000028 1040 RLOOP   TD      INPUT   .Test INPUT device                   E32019
+000029 1043         JEQ     RLOOP   .LOOP until ready                    332FFA
+000030 1046         RD      INPUT   .READ character into Register A      DB2013
+000031 1049         COMPR   A,S     .TEST for End Of Record (X'00')      A004
+000032 104B         JEQ     EXIT    .EXIT loop if EOR                    332008
+000033 104E         STCH    BUFFER,X        .STORE character in BUFFER   57C003
+000034 1051         TIXR    T       .LOOP unless max Length has been reached B850
+000035 1053         JLT     RLOOP                                        3B2FEA
+000036 1056 EXIT    STX     LENGTH  .SAVE record length                  134000
+000037 1059         RSUB            .Return to caller                    4C0000
+000038 105C INPUT   BYTE    X'F1'   .CODE for Input device               F1
+000039      .                                                            
+000040      .       SUBROUTINE TO WRITE RECORD FROM BUFFER               
+000041      .                                                            
+000042 105D WRREC   CLEAR   X       .CLEAR loop counter                  B410
+000043 105F         LDT     LENGTH                                       774000
+000044 1062 WLOOP   TD      OUTPUT  .Test OUTPUT Device                  E32011
+000045 1065         JEQ     WLOOP   .Loop Until Ready                    332FFA
+000046 1068         LDCH    BUFFER,X        .GET character form BUFFER   53C003
+000047 106B         WD      OUTPUT  .WRITE character                     DF2008
+000048 106E         TIXR    T       .LOOP until all characters have been written B850
+000049 1070         JLT     WLOOP                                        3B2FEF
+000050 1073         RSUB            .Return to caller                    4C0000
+000051 1076 OUTPUT  BYTE    X'05'   .CODE for OUPUT device               05
+000052              END     FIRST                                        
+000053                                                                   
+000054                                                                   

@@ -10,17 +10,50 @@ namespace sicxe_assembler
     {
         public string Text { get; set; } = "";
         public int LineNumber { get; set; }
-        public int Address { get; set; }
+        public int Address { get; set; } = -1;
         public string Label { get; set; } = "";
         public string Instruction { get; set; } = "";
         public string Operand1 { get; set; } = "";
         public string Operand2 { get; set; } = "";
         public byte[] ObjectCode { get; set; } = null;
         public LineType LineType { get; set; }
+
+        public override string ToString()
+        {
+            string text = Text.ExpandTabs();
+            string objCode = "";
+
+            if (text.Length < 60)
+            {
+                text = text + new string(' ', 60-text.Length);
+            }
+
+            if (ObjectCode != null && ObjectCode.Length > 0)
+            {
+                foreach (var oc in ObjectCode)
+                {
+                    objCode += oc.ToString("X2");
+                }
+            }
+
+            string addressString;
+
+            if (Address == -1)
+            {
+                addressString = "    ";
+            }
+            else
+            {
+                addressString = Address.ToString("X4");
+            }
+
+                return LineNumber.ToString("D6") + " " + addressString + " " + text + " " + objCode;
+        }
     }
 
     public enum LineType
     {
         Empty, Directive, Instruction
     }
+
 }

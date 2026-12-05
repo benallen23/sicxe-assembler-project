@@ -23,7 +23,7 @@ namespace sicxe_assembler
             var sb = new StringBuilder();
             sb.Append('T');
             sb.Append(Address.ToString("X6"));
-            int recordLength = 9 + 2*Length;
+            int recordLength = Length;
             sb.Append(recordLength.ToString("X2"));
 
             for (int i = 0; i < Length; i++)
