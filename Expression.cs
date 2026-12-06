@@ -14,6 +14,6 @@ namespace sicxe_assembler
         public string StringVal { get; set; }
 
         public List<string> Symbols { get; set; } = new List<string>();
-
+        public List<string> MinusSymbols { get; set; } = new List<string>();
     }
 }

@@ -11,11 +11,16 @@ namespace sicxe_assembler
     internal class ControlSection
     {
         public List<Symbol> SymbolTable = new List<Symbol>();
+        public List<Literal> LiteralTable = new List<Literal>();
         public string Name { get; set; } = "PROG";
         public List<AssemblyLine> AssemblyLines { get; set; }
         public ObjectBuilder ObjectBuilder { get; set; }
         private int StartAddress = 0;
+        public int EndAddress = -1;
+        private int locCtr = 0;
 
+        private readonly string[] byteInstructions = { "LDCH", "STCH", "RD", "TD", "WD" };
+        
         public ControlSection()
         {
             ObjectBuilder = new ObjectBuilder();
@@ -35,15 +40,31 @@ namespace sicxe_assembler
         public void Finalize(int lastAddress)
         {
             ObjectBuilder.SetStartAddress(StartAddress, Name);
-            ObjectBuilder.SetObjectLength(lastAddress - StartAddress); 
+            ObjectBuilder.SetObjectLength(lastAddress - StartAddress);
+            
+            if (EndAddress == -1)
+            {
+                EndAddress = StartAddress;
+            }
+
+            ObjectBuilder.SetEndAddress(EndAddress);
         }
 
         public void PassOne()
         {
-            int locCtr = 0;
+            locCtr = 0;
+            int literalCount = 0;
+            int lineIndex = 0;
 
-            foreach (var line in AssemblyLines)
+            foreach (var line in AssemblyLines.ToList())
             {
+                lineIndex++;
+
+                if (line.LineType == LineType.Empty)
+                {
+                    continue;
+                }
+
                 if (line.Instruction == "START")
                 {
                     if (line.Label != "")
@@ -70,14 +91,57 @@ namespace sicxe_assembler
                 {
                     Symbol symbol = new Symbol();
                     symbol.Label = line.Label;
-                    symbol.Address = locCtr;
-
                     SymbolTable.Add(symbol);
+
+                    if (line.Instruction == "EQU")
+                    {
+                        symbol.Address = getWordValue(line.Operand1, out bool isLocation);
+                        symbol.IsLocation = isLocation;
+                    }
+                    else
+                    {
+                        symbol.Address = locCtr;
+                        symbol.IsLocation = true;
+                    }
                 }
 
                 if (line.Instruction == "")
                 {
                     continue;
+                }
+
+                if (line.LineType == LineType.Instruction && line.Operand1.StartsWith('='))
+                {
+                    // Is literal
+                    var literal = LiteralTable.FirstOrDefault(p => p.Operand == line.Operand1);
+
+                    if (literal == null)
+                    {
+                        literal = new Literal();
+                        LiteralTable.Add(literal);
+
+                        literal.Operand = line.Operand1;
+                        literal.IsByte = byteInstructions.Contains(line.Instruction);
+                        literal.Label = $"&LT{++literalCount}";
+
+                        string litValue = line.Operand1.Substring(1); // Everything after '='
+
+                        if (litValue.StartsWith("C'"))
+                        {
+                            litValue = litValue.Substring(2).TrimEnd('\'');
+                            literal.IsByte = true;
+                            literal.Length = litValue.Length;
+                        }
+                        else if (literal.IsByte)
+                        {
+                            literal.Length = 1;
+                        }
+                        else
+                        {
+                            literal.Length = 3;
+                        }
+                    }
+                    line.Operand1 = literal.Label;
                 }
 
                 if (line.Instruction[0] == '+')
@@ -131,20 +195,32 @@ namespace sicxe_assembler
                                 throw new Exception("Error: Operand of RESB must be numeric ");
                             }
                             break;
+                        case "ORG":
+                            locCtr = getWordValue(line.Operand1);
+                            break;
+                        case "LTORG":
+                            lineIndex += insertLiterals(lineIndex);
+                            LiteralTable.Clear();
+                            break;
                     }
-
                 }
             }
+            lineIndex += insertLiterals(lineIndex);
         }
 
         public void PassTwo()
         {
-            int locCtr = 0;
+            locCtr = 0;
             bool format4 = false;
             int baseValue = -1;
 
             foreach (var line in AssemblyLines)
             {
+                if (line.LineType == LineType.Empty)
+                {
+                    continue;
+                }
+
                 if (line.Instruction == "START")
                 {
                     if (line.Operand1 != "")
@@ -168,7 +244,7 @@ namespace sicxe_assembler
                     }
                     else
                     {
-                        baseValue = getSymbol(line.Operand1);
+                        baseValue = getWordValue(line.Operand1);
                     }
                     continue;
                 }
@@ -227,14 +303,13 @@ namespace sicxe_assembler
                 {
                     switch (line.Instruction)
                     {
-                        // TODO: Add bytes to text record for these
                         case "WORD":
                             {
                                 byte byte1;
                                 byte byte2;
                                 byte byte3;
                                 
-                                var wordValue = getWordValue(line.Operand1, out bool isSymbol);
+                                var wordValue = getWordValue(line.Operand1, out bool isLocation);
 
                                 byte1 = (byte)(wordValue >> 16);
                                 byte2 = (byte)(wordValue >> 8);
@@ -244,7 +319,11 @@ namespace sicxe_assembler
                                 line.Address = locCtr;
 
                                 addBytes(locCtr, line.ObjectCode);
-                                ObjectBuilder.AddModRecord(locCtr, 6, '+', Name);
+
+                                if (isLocation)
+                                {
+                                    ObjectBuilder.AddModRecord(locCtr, 6, '+', Name);
+                                }
 
                                 locCtr += 3;
 
@@ -305,6 +384,15 @@ namespace sicxe_assembler
                             {
                                 throw new Exception("Error: Operand of RESB must be numeric ");
                             }
+                            break;
+                        case "END":
+                            if (line.Operand1.Length > 0)
+                            {
+                                EndAddress = getWordValue(line.Operand1);
+                            }
+                            break;
+                        case "ORG":
+                            locCtr = getWordValue(line.Operand1);
                             break;
                     }
                 }
@@ -430,27 +518,34 @@ namespace sicxe_assembler
                 bits.I = true;
             }
 
-            int opVal = getWordValue(op1);
+            int opVal = getWordValue(op1, out bool isLocation);
 
-            if (baseValue != -1)
+            if (!isLocation && bits.I)
             {
-                disp = opVal - baseValue;
-                if (disp <= 4096 && disp >= 0)
-                {
-                    bits.B = true;
-                }
+                disp = opVal;
             }
-
-            if (bits.B == false)
+            else
             {
-                disp = opVal - (locCtr + 3);
-                if (disp <= 2047 && disp >= -2048)
+                if (baseValue != -1)
                 {
-                    bits.P = true;
+                    disp = opVal - baseValue;
+                    if (disp <= 4096 && disp >= 0)
+                    {
+                        bits.B = true;
+                    }
                 }
-                else
+
+                if (bits.B == false)
                 {
-                    throw new Exception("Displacement out of range.");
+                    disp = opVal - (locCtr + 3);
+                    if (disp <= 2047 && disp >= -2048)
+                    {
+                        bits.P = true;
+                    }
+                    else
+                    {
+                        throw new Exception("Displacement out of range.");
+                    }
                 }
             }
 
@@ -588,6 +683,42 @@ namespace sicxe_assembler
             }
         }
 
+        private int insertLiterals(int lineIndex)
+        {
+            int count = 0;
+
+            foreach (var literal in LiteralTable)
+            {
+                literal.Address = locCtr;
+                locCtr += literal.Length;
+
+                var newLine = new AssemblyLine();
+                newLine.LineNumber = -1;
+                newLine.LineType = LineType.Literal;
+                newLine.Label = literal.Label;
+
+                if (literal.IsByte)
+                {
+                    newLine.Instruction = "BYTE";
+                }
+                else
+                {
+                    newLine.Instruction = "WORD";
+                }
+
+                newLine.Operand1 = literal.Operand.Substring(1);
+                newLine.Operand2 = "";
+                newLine.Text = "*       " + newLine.Instruction + " " + newLine.Operand1 + "  . " + literal.Operand;
+                AssemblyLines.Insert(lineIndex, newLine);
+                lineIndex++;
+
+                SymbolTable.Add(new Symbol() { Label = literal.Label, Address = literal.Address, IsLocation = true });
+
+                count++;
+            }
+            return count;
+        }
+
         private byte getRegister(string reg)
         {
             switch (reg)
@@ -603,7 +734,7 @@ namespace sicxe_assembler
             }
         }
 
-        private int getWordValue(string op, out bool isSymbol)
+        private int getWordValue(string op, out bool isLocation)
         {
             var expression = getExpression(op);
 
@@ -612,7 +743,7 @@ namespace sicxe_assembler
                 throw new Exception("String value not supported.");
             }
 
-            isSymbol = expression.Symbols.Count > 0;
+            isLocation = (expression.Symbols.Count > 0 && expression.Symbols.Count != expression.MinusSymbols.Count);
             return expression.Value;
         }
 
@@ -626,25 +757,12 @@ namespace sicxe_assembler
             Expression expression = new Expression();
             int opValue = 0;
 
-            if (int.TryParse(op, out opValue))
+            if (op == "")
             {
-                expression.Value = opValue;
-                return expression;
+                throw new Exception("Missing operand.");
             }
-            else if (op.StartsWith("X'"))
-            {
-                String hex = op.Substring(2).TrimEnd('\'');
-                if (int.TryParse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int hexNumber))
-                {
-                    expression.Value = hexNumber;
-                    return expression;
-                }
-                else
-                {
-                    throw new Exception("Invalid hex operand.");
-                }
-            }
-            else if (op.StartsWith("C'"))
+
+            if (op.StartsWith("C'"))
             {
                 String ch = op.Substring(2).TrimEnd('\'');
                 expression.IsString = true;
@@ -653,15 +771,87 @@ namespace sicxe_assembler
 
                 return expression;
             }
-            else
+
+            char nextPlusMinusChar = '+';
+
+            while (op.Length > 0)
             {
-                expression.Value = getSymbol(op);
-                expression.Symbols.Add(op);
-                return expression;
+                string term;
+                int plusMinusPos = op.IndexOfAny(['+', '-']);
+                int termValue = 0;
+                char plusMinusChar = nextPlusMinusChar;
+
+                if (plusMinusPos > 0)
+                {
+                    term = op.Substring(0, plusMinusPos);
+                    nextPlusMinusChar = op[plusMinusPos];
+                    op = op.Substring(plusMinusPos + 1);
+                }
+                else
+                {
+                    term = op;
+                    op = "";
+                }
+
+                if (term == "*")
+                {
+                    termValue = locCtr;
+                    if (plusMinusChar == '+')
+                    {
+                        expression.Symbols.Add(term);
+                    }
+                    else
+                    {
+                        expression.MinusSymbols.Add(term);
+                    }
+                }
+
+                else if (int.TryParse(term, out opValue))
+                {
+                    termValue = opValue;
+                }
+                else if (term.StartsWith("X'"))
+                {
+                    String hex = term.Substring(2).TrimEnd('\'');
+                    if (int.TryParse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int hexNumber))
+                    {
+                        termValue = hexNumber;
+                    }
+                    else
+                    {
+                        throw new Exception("Invalid hex operand.");
+                    }
+                }
+                else
+                {
+                    var symbol = getSymbol(term);
+                    termValue = symbol.Address;
+
+                    if (plusMinusChar == '+' && symbol.IsLocation)
+                    {
+                        expression.Symbols.Add(term);
+                    }
+                    else if (symbol.IsLocation)
+                    {
+                        expression.MinusSymbols.Add(term);
+                    }
+                }
+
+                if (plusMinusChar == '+')
+                {
+                    expression.Value += termValue;
+                }
+                else
+                {
+                    expression.Value -= termValue;
+                }
+
             }
+
+            return expression;
         }
 
-        private int getSymbol(string op)
+        private Symbol getSymbol(string op)
         {
             var sym = SymbolTable.FirstOrDefault(s => s.Label == op);
 
@@ -671,7 +861,7 @@ namespace sicxe_assembler
             }
             else
             {
-                return sym.Address;
+                return sym;
             }
         }
 

@@ -23,6 +23,11 @@ namespace sicxe_assembler
             HeaderRecord.ProgramName = ProgramName;
         }
 
+        public void SetEndAddress(int endAddress)
+        {
+            EndRecord.FirstAddress = endAddress;
+        }
+
         public void AddModRecord(int startAddress, int halfByteLength, char modificationFlag = '+', string externalSymbol = "")
         {
             ModificationRecord mod = new ModificationRecord() { StartAddress = startAddress, HalfByteLength = halfByteLength, ModificationFlag = modificationFlag, ExternalSymbol = externalSymbol };

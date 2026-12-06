@@ -7,7 +7,7 @@ namespace sicxe_assembler
     {
         static void Main(string[] args)
         {
-            String fileName = @"C:\Users\sealb\Documents\sicxe-assembler\examples\functions.txt";
+            String fileName = @"C:\Users\sealb\Documents\sicxe-assembler\examples\prog_blocks.txt";
             OperationTable.Initialize();
 
             var readLines = SourceFileReader.ReadFile(fileName);

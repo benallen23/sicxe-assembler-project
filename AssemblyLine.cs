@@ -36,7 +36,17 @@ namespace sicxe_assembler
                 }
             }
 
-            string addressString;
+            string lineNumberString;
+            if (LineNumber == -1)
+            {
+                lineNumberString = "      ";
+            }
+            else
+            {
+                lineNumberString = LineNumber.ToString("D6");
+            }
+
+                string addressString;
 
             if (Address == -1)
             {
@@ -47,13 +57,13 @@ namespace sicxe_assembler
                 addressString = Address.ToString("X4");
             }
 
-                return LineNumber.ToString("D6") + " " + addressString + " " + text + " " + objCode;
+                return lineNumberString + " " + addressString + " " + text + " " + objCode;
         }
     }
 
     public enum LineType
     {
-        Empty, Directive, Instruction
+        Empty, Directive, Instruction, Literal
     }
 
 }

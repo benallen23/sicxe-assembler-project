@@ -10,5 +10,6 @@ namespace sicxe_assembler
     {
         public String Label { get; set; }
         public int Address { get; set; }
+        public bool IsLocation { get; set; }
     }
 }
