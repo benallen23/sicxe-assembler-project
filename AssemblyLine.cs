@@ -13,10 +13,21 @@ namespace sicxe_assembler
         public int Address { get; set; } = -1;
         public string Label { get; set; } = "";
         public string Instruction { get; set; } = "";
+
         public string Operand1 { get; set; } = "";
         public string Operand2 { get; set; } = "";
+
+        public string[] MacroParams { get; set; } = [];
         public byte[] ObjectCode { get; set; } = null;
+
         public LineType LineType { get; set; }
+
+        public AssemblyLine Copy()
+        {
+            return new AssemblyLine() { Text = Text, LineNumber = LineNumber, Address = Address, 
+                Label = Label, Instruction = Instruction, Operand1 = Operand1, Operand2 = Operand2, 
+                MacroParams = MacroParams, LineType = LineType, ObjectCode = null };
+        }
 
         public override string ToString()
         {
@@ -63,7 +74,7 @@ namespace sicxe_assembler
 
     public enum LineType
     {
-        Empty, Directive, Instruction, Literal
+        Empty, Directive, Instruction, Literal, Label
     }
 
 }

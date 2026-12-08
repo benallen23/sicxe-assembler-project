@@ -1,0 +1,22 @@
+000024      RDREC   CSECT                                                
+000025      .                                                            
+000026      .       SUBROUTINE TO READ RECORD INTO BUFFER                
+000027      .                                                            
+000028              EXTREF  BUFFER,LENGTH,BUFEND                         
+000029 0000         CLEAR   X       .CLEAR LOOP COUNTER                  B410
+000030 0002         CLEAR   A       .CLEAR A TO ZERO                     B400
+000031 0004         CLEAR   S       .CLEAR S TO ZERO                     B440
+000032 0006         LDT     MAXLEN                                       77201F
+000033 0009 RLOOP   TD      INPUT   .TEST INPUT DEVICE                   E3201B
+000034 000C         JEQ     RLOOP   .LOOP UNTIL READY                    332FFA
+000035 000F         RD      INPUT   .READ CHARACTER INTO REGISTER A      DB2015
+000036 0012         COMPR   A,S     .TEST FOR END OF RECORD (X'00')      A004
+000037 0014         JEQ     EXIT    .EXIT LOOP IF EOR                    332009
+000038 0017         +STCH   BUFFER,X        .STORE CHARACTER IN BUFFER   57900000
+000039 001B         TIXR    T       .LOOP UNLESS MAX LENGTH HAS BEEN REACHED B850
+000040 001D         JLT     RLOOP                                        3B2FE9
+000041 0020 EXIT    +STX    LENGTH  .SAVE RECORD LENGTH                  13100000
+000042 0024         RSUB            .RETURN TO CALLER                    4C0000
+000043 0027 INPUT   BYTE    X'F1'   .CODE FOR INPUT DEVICE               F1
+000044 0028 MAXLEN  WORD    BUFEND-BUFFER                                000000
+000045                                                                   

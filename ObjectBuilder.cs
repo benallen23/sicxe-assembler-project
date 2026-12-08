@@ -17,6 +17,13 @@ namespace sicxe_assembler
         private HeaderRecord HeaderRecord = new HeaderRecord();
         private EndRecord EndRecord = new EndRecord();
 
+        private List<ExtDefRecord> extDefRecords = new List<ExtDefRecord>();
+        private ExtDefRecord currentExtDefRecord = null;
+
+        private List<ExtRefRecord> extRefRecords = new List<ExtRefRecord>();
+        private ExtRefRecord currentExtRefRecord = null;
+
+
         public void SetStartAddress(int startAddress, string ProgramName)
         {
             HeaderRecord.StartAddress = startAddress;
@@ -57,6 +64,16 @@ namespace sicxe_assembler
             {
                 file.WriteLine(HeaderRecord);
 
+                foreach (var record in extDefRecords)
+                {
+                    file.WriteLine(record);
+                }
+
+                foreach (var record in extRefRecords)
+                {
+                    file.WriteLine(record);
+                }
+
                 foreach (var record in textRecords)
                 {
                     file.WriteLine(record);
@@ -74,6 +91,35 @@ namespace sicxe_assembler
         public void SetObjectLength(int length)
         {
             HeaderRecord.Length = length;
+        }
+
+        public void AddExtDefRecord(Symbol symbol)
+        {
+            if (currentExtDefRecord == null || currentExtDefRecord.Count == ExtDefRecord.LIMIT)
+            {
+                currentExtDefRecord = new ExtDefRecord();
+                extDefRecords.Add(currentExtDefRecord);
+            }
+
+            int idx = currentExtDefRecord.Count;
+
+            currentExtDefRecord.Symbol[idx] = symbol.Label;
+            currentExtDefRecord.Address[idx] = symbol.Address;
+            currentExtDefRecord.Count++;
+        }
+
+        public void AddExtRefRecord(Symbol symbol)
+        {
+            if (currentExtRefRecord == null || currentExtRefRecord.Count == ExtRefRecord.LIMIT)
+            {
+                currentExtRefRecord = new ExtRefRecord();
+                extRefRecords.Add(currentExtRefRecord);
+            }
+
+            int idx = currentExtRefRecord.Count;
+
+            currentExtRefRecord.Symbol[idx] = symbol.Label;
+            currentExtRefRecord.Count++;
         }
     }
 }

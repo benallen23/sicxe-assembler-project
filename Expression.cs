@@ -12,6 +12,7 @@ namespace sicxe_assembler
         public int Value { get; set; }
         public bool IsString { get; set; }
         public string StringVal { get; set; }
+        public bool HasExternalRef { get; set; }
 
         public List<string> Symbols { get; set; } = new List<string>();
         public List<string> MinusSymbols { get; set; } = new List<string>();

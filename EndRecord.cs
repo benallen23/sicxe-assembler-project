@@ -8,10 +8,15 @@ namespace sicxe_assembler
 {
     internal class EndRecord
     {
-        public int FirstAddress { get; set; }
+        public int FirstAddress { get; set; } = -1;
 
         public override string ToString()
         {
+            if (FirstAddress == -1)
+            {
+                return "E";
+            }
+
             return "E" + FirstAddress.ToString("X6");
         }
     }

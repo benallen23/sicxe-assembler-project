@@ -10,20 +10,31 @@ namespace sicxe_assembler
 {
     internal class ControlSection
     {
-        public List<Symbol> SymbolTable = new List<Symbol>();
-        public List<Literal> LiteralTable = new List<Literal>();
+        private List<Symbol> SymbolTable;
+        private List<Literal> LiteralTable;
         public string Name { get; set; } = "PROG";
         public List<AssemblyLine> AssemblyLines { get; set; }
         public ObjectBuilder ObjectBuilder { get; set; }
         private int StartAddress = 0;
         public int EndAddress = -1;
         private int locCtr = 0;
+        private Expression LastExpression = null;
+        private bool hasCSect = false;
+        private AssemblyLine currentLine = null;
+
+        private List<string> ExtDefSymbols;
 
         private readonly string[] byteInstructions = { "LDCH", "STCH", "RD", "TD", "WD" };
         
-        public ControlSection()
+        public ControlSection(bool hasCSect) // Control section begins with CSECT instruction
         {
             ObjectBuilder = new ObjectBuilder();
+            AssemblyLines = new List<AssemblyLine>();
+            SymbolTable = new List<Symbol>();
+            LiteralTable = new List<Literal>();
+            ExtDefSymbols = new List<string>();
+            this.hasCSect = hasCSect;
+
         }
 
         public void SetStartAddress(int startAddress, string ProgramName)
@@ -42,12 +53,32 @@ namespace sicxe_assembler
             ObjectBuilder.SetStartAddress(StartAddress, Name);
             ObjectBuilder.SetObjectLength(lastAddress - StartAddress);
             
-            if (EndAddress == -1)
+            if (!hasCSect)
             {
-                EndAddress = StartAddress;
+                if (EndAddress == -1)
+                {
+                    EndAddress = StartAddress;
+                }
+
+                ObjectBuilder.SetEndAddress(EndAddress);
             }
 
-            ObjectBuilder.SetEndAddress(EndAddress);
+            if (ExtDefSymbols.Count > 0)
+            {
+                foreach (var label in ExtDefSymbols)
+                {
+                    var symbol = getSymbol(label);
+                    ObjectBuilder.AddExtDefRecord(symbol);
+                }
+            }
+
+            foreach (var symbol in SymbolTable)
+            {
+                if (symbol.IsExternal)
+                {
+                    ObjectBuilder.AddExtRefRecord(symbol);
+                }
+            }
         }
 
         public void PassOne()
@@ -58,6 +89,8 @@ namespace sicxe_assembler
 
             foreach (var line in AssemblyLines.ToList())
             {
+                currentLine = line;
+
                 lineIndex++;
 
                 if (line.LineType == LineType.Empty)
@@ -76,12 +109,12 @@ namespace sicxe_assembler
                     {
                         if (!int.TryParse(line.Operand1, out locCtr))
                         {
-                            throw new Exception("Error: Invalid address given for START");
+                            throw new AssemblyException("ERROR: Invalid address given for START", currentLine);
                         }
                     }
                     else
                     {
-                        throw new Exception("Error: Invalid address given for START");
+                        throw new AssemblyException("ERROR: Invalid address given for START", currentLine);
                     }
 
                     SetStartAddress(locCtr, Name);
@@ -180,7 +213,7 @@ namespace sicxe_assembler
                             }
                             else
                             {
-                                throw new Exception("Error: Operand of RESW must be numeric ");
+                                throw new AssemblyException("ERROR: Operand of RESW must be numeric ", currentLine);
                             }
                             break;
                         case "RESB":
@@ -192,7 +225,7 @@ namespace sicxe_assembler
                             }
                             else
                             {
-                                throw new Exception("Error: Operand of RESB must be numeric ");
+                                throw new AssemblyException("ERROR: Operand of RESB must be numeric ", currentLine);
                             }
                             break;
                         case "ORG":
@@ -201,6 +234,20 @@ namespace sicxe_assembler
                         case "LTORG":
                             lineIndex += insertLiterals(lineIndex);
                             LiteralTable.Clear();
+                            break;
+                        case "EXTDEF":
+                            ExtDefSymbols.AddRange(line.Operand1.Split(','));
+                            break;
+                        case "EXTREF":
+                            foreach (var label in line.Operand1.Split(','))
+                            {
+                                Symbol symbol = new Symbol();
+                                symbol.Label = label;
+                                symbol.IsExternal = true;
+                                symbol.IsLocation = true;
+                                symbol.Address = 0;
+                                SymbolTable.Add(symbol);
+                            }
                             break;
                     }
                 }
@@ -216,6 +263,8 @@ namespace sicxe_assembler
 
             foreach (var line in AssemblyLines)
             {
+                currentLine = line;
+
                 if (line.LineType == LineType.Empty)
                 {
                     continue;
@@ -227,12 +276,12 @@ namespace sicxe_assembler
                     {
                         if (!int.TryParse(line.Operand1, out locCtr))
                         {
-                            throw new Exception("Error: Invalid address given for START");
+                            throw new AssemblyException("ERROR: Invalid address given for START", currentLine);
                         }
                     }
                     else
                     {
-                        throw new Exception("Error: Invalid address given for START");
+                        throw new AssemblyException("ERROR: Invalid address given for START", currentLine);
                     }
                     continue;
                 }
@@ -240,7 +289,7 @@ namespace sicxe_assembler
                 {
                     if (String.IsNullOrEmpty(line.Operand1))
                     {
-                        throw new Exception("Error: Empty operand in BASE.");
+                        throw new AssemblyException("ERROR: Empty operand in BASE.", currentLine);
                     }
                     else
                     {
@@ -320,7 +369,12 @@ namespace sicxe_assembler
 
                                 addBytes(locCtr, line.ObjectCode);
 
-                                if (isLocation)
+                                if (LastExpression != null && LastExpression.HasExternalRef)
+                                {
+                                    AddExternalModRecords(locCtr, 6);
+                                }
+
+                                else if (isLocation)
                                 {
                                     ObjectBuilder.AddModRecord(locCtr, 6, '+', Name);
                                 }
@@ -347,7 +401,7 @@ namespace sicxe_assembler
                                 {
                                     if (expression.Value >= 255 || expression.Value <= -128)
                                     {
-                                        throw new Exception("BYTE Value out of bounds.");
+                                        throw new AssemblyException("ERROR: BYTE Value out of bounds.", currentLine);
                                     }
 
                                     line.ObjectCode = new byte[1] { (byte)expression.Value };
@@ -369,7 +423,7 @@ namespace sicxe_assembler
                             }
                             else
                             {
-                                throw new Exception("Error: Operand of RESW must be numeric ");
+                                throw new AssemblyException("ERROR: Operand of RESW must be numeric ", currentLine);
                             }
                             break;
                         case "RESB":
@@ -382,13 +436,15 @@ namespace sicxe_assembler
                             }
                             else
                             {
-                                throw new Exception("Error: Operand of RESB must be numeric ");
+                                throw new AssemblyException("ERROR: Operand of RESB must be numeric ", currentLine);
                             }
                             break;
                         case "END":
                             if (line.Operand1.Length > 0)
                             {
-                                EndAddress = getWordValue(line.Operand1);
+                                var firstSection = ControlSectionProcessor.FirstControlSection();
+                                var symbol = firstSection.getSymbol(line.Operand1);
+                                firstSection.ObjectBuilder.SetEndAddress(symbol.Address);
                             }
                             break;
                         case "ORG":
@@ -401,6 +457,27 @@ namespace sicxe_assembler
             Finalize(locCtr);
         }
 
+        private void AddExternalModRecords(int startAddress, int length)
+        {
+            foreach (var label in LastExpression.Symbols)
+            {
+                var symbol = SymbolTable.FirstOrDefault(p => p.Label == label && p.IsExternal == true);
+                if (symbol != null)
+                {
+                    ObjectBuilder.AddModRecord(startAddress, length, '+', label);
+                }
+            }
+
+            foreach (var label in LastExpression.MinusSymbols)
+            {
+                var symbol = SymbolTable.FirstOrDefault(p => p.Label == label && p.IsExternal == true);
+                if (symbol != null)
+                {
+                    ObjectBuilder.AddModRecord(startAddress, length, '-', label);
+                }
+            }
+        }
+
         private void formatTwo(int locCtr, byte opCode, AssemblyLine line)
         {
             switch (line.Instruction)
@@ -408,7 +485,7 @@ namespace sicxe_assembler
                 case "SVC":
                     if (line.Operand2 != "")
                     {
-                        throw new Exception("SVC requires one operand.");
+                        throw new AssemblyException("ERROR: SVC requires one operand.", currentLine);
                     }
 
                     if (byte.TryParse(line.Operand1, out byte op1))
@@ -423,7 +500,7 @@ namespace sicxe_assembler
                     }
                     else
                     {
-                        throw new Exception("Invalid operand.");
+                        throw new AssemblyException("ERROR: Invalid operand.", currentLine);
                     }
                     break;
                 case "TIXR":
@@ -453,7 +530,7 @@ namespace sicxe_assembler
                     }
                     else
                     {
-                        throw new Exception("Invalid operand.");
+                        throw new AssemblyException("ERROR: Invalid operand.", currentLine);
                     }
                     break;
                 default:
@@ -490,7 +567,7 @@ namespace sicxe_assembler
 
             if (String.IsNullOrEmpty(op1))
             {
-                throw new Exception("Missing operands.");
+                throw new AssemblyException("ERROR: Missing operands.", currentLine);
             }
 
             if (line.Operand2 == "X")
@@ -499,7 +576,7 @@ namespace sicxe_assembler
             }
             else if (!String.IsNullOrEmpty(line.Operand2))
             {
-                throw new Exception("Invalid operand.");
+                throw new AssemblyException("ERROR: Invalid operand.", currentLine);
             }
 
             if (op1[0] == '#')
@@ -519,6 +596,11 @@ namespace sicxe_assembler
             }
 
             int opVal = getWordValue(op1, out bool isLocation);
+
+            if (LastExpression != null && LastExpression.HasExternalRef == true)
+            {
+                throw new AssemblyException("ERROR: External references require format 4 instructions.", currentLine);
+            }
 
             if (!isLocation && bits.I)
             {
@@ -544,7 +626,7 @@ namespace sicxe_assembler
                     }
                     else
                     {
-                        throw new Exception("Displacement out of range.");
+                        throw new AssemblyException("ERROR: Displacement out of range.", line);
                     }
                 }
             }
@@ -609,7 +691,7 @@ namespace sicxe_assembler
 
             if (String.IsNullOrEmpty(op1))
             {
-                throw new Exception("Missing operands.");
+                throw new AssemblyException("ERROR: Missing operands.", line);
             }
 
             if (line.Operand2 == "X")
@@ -618,7 +700,7 @@ namespace sicxe_assembler
             }
             else if (!String.IsNullOrEmpty(line.Operand2))
             {
-                throw new Exception("Invalid operand.");
+                throw new AssemblyException("ERROR: Invalid operand.", line);
             }
 
             if (op1[0] == '#')
@@ -640,7 +722,7 @@ namespace sicxe_assembler
                 bits.I = true;
             }
 
-            int opVal = getWordValue(op1);
+            int opVal = getWordValue(op1, out bool isLocation);
 
             disp = opVal;
 
@@ -677,7 +759,11 @@ namespace sicxe_assembler
 
             addBytes(locCtr, line.ObjectCode);
 
-            if (!immediate)
+            if (LastExpression != null && LastExpression.HasExternalRef)
+            {
+                AddExternalModRecords(locCtr + 1, 5);
+            }
+            else if (isLocation)
             {
                 ObjectBuilder.AddModRecord(locCtr + 1, 5, '+', Name);
             }
@@ -729,7 +815,7 @@ namespace sicxe_assembler
                 case "B": return 3;
                 case "S": return 4;
                 case "T": return 5;
-                default: throw new Exception("Invalid register.");
+                default: throw new AssemblyException($"ERROR: Invalid register {reg}.", currentLine);
 
             }
         }
@@ -740,7 +826,7 @@ namespace sicxe_assembler
 
             if (expression.IsString)
             {
-                throw new Exception("String value not supported.");
+                throw new AssemblyException("ERROR: String value not supported.", currentLine);
             }
 
             isLocation = (expression.Symbols.Count > 0 && expression.Symbols.Count != expression.MinusSymbols.Count);
@@ -756,10 +842,11 @@ namespace sicxe_assembler
         {
             Expression expression = new Expression();
             int opValue = 0;
+            LastExpression = expression;
 
             if (op == "")
             {
-                throw new Exception("Missing operand.");
+                throw new AssemblyException("ERROR: Missing operand.", currentLine);
             }
 
             if (op.StartsWith("C'"))
@@ -819,7 +906,7 @@ namespace sicxe_assembler
                     }
                     else
                     {
-                        throw new Exception("Invalid hex operand.");
+                        throw new AssemblyException("ERROR: Invalid hex operand.", currentLine);
                     }
                 }
                 else
@@ -834,6 +921,11 @@ namespace sicxe_assembler
                     else if (symbol.IsLocation)
                     {
                         expression.MinusSymbols.Add(term);
+                    }
+
+                    if (symbol.IsLocation && symbol.IsExternal)
+                    {
+                        expression.HasExternalRef = true;
                     }
                 }
 
@@ -857,7 +949,7 @@ namespace sicxe_assembler
 
             if (sym == null)
             {
-                throw new Exception($"Invalid symbol {op}.");
+                throw new AssemblyException($"ERROR: Invalid symbol {op}.", currentLine);
             }
             else
             {
@@ -865,13 +957,19 @@ namespace sicxe_assembler
             }
         }
 
-        public void GenerateListing(string fileName)
+        public void GenerateListing(string fileName, AssemblyLine errorLine, string errorMessage)
         {
             using (var writer = File.CreateText(fileName)) 
             {
                 foreach (var line in AssemblyLines)
                 {
                     writer.WriteLine(line);
+                    if (line == errorLine)
+                    {
+                        writer.WriteLine("^" + new string('#', errorMessage.Length + 4));
+                        writer.WriteLine(" # " + errorMessage + " #");
+                        writer.WriteLine(" " + new string('#', errorMessage.Length + 4));
+                    }
                 }
             }
         }

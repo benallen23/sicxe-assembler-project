@@ -37,6 +37,7 @@ namespace sicxe_assembler
                     parts = Split(text); // -> [label, the rest]
 
                     line.Label = parts[0].ToUpper();
+                    line.LineType = LineType.Label;
 
                     text = parts[1];
                 }
@@ -75,13 +76,22 @@ namespace sicxe_assembler
                 // Parsing the operand
 
                 parts = Split(text); // -> [operand, the rest]
-                var operandParts = parts[0].Split(",");
 
-                line.Operand1 = operandParts[0];
-
-                if (operandParts.Length > 1)
+                if (line.Instruction == "EXTREF" || line.Instruction == "EXTDEF")
                 {
-                    line.Operand2 = operandParts[1];
+                    line.Operand1 = parts[0];
+                }
+                else
+                {
+                    var operandParts = parts[0].Split(",");
+
+                    line.Operand1 = operandParts[0];
+                    line.MacroParams = operandParts;
+
+                    if (operandParts.Length > 1)
+                    {
+                        line.Operand2 = operandParts[1];
+                    }
                 }
             }
         }

@@ -7,26 +7,63 @@ namespace sicxe_assembler
     {
         static void Main(string[] args)
         {
-            String fileName = @"C:\Users\sealb\Documents\sicxe-assembler\examples\prog_blocks.txt";
+            String fileName = @"C:\Users\sealb\Documents\sicxe-assembler\examples\macros.txt";
             OperationTable.Initialize();
+            List<AssemblyLine> readLines = null;
 
-            var readLines = SourceFileReader.ReadFile(fileName);
-            MacroProcessor.ExpandMacros(readLines);
-            Parser.Parse(readLines);
+            try
+            {
+                readLines = SourceFileReader.ReadFile(fileName);
+                Parser.Parse(readLines);
+                readLines = MacroProcessor.ExpandMacros(readLines);
+            }
+            catch (AssemblyException ex)
+            {
+                Console.WriteLine(ex.Message);
+                if (ex.Line != null)
+                {
+                    Console.WriteLine(ex.Line);
+                }
+            }      
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.Message);
+            }
+
+            string path = Path.GetDirectoryName(fileName);
+            string errorMessage = "";
+            AssemblyLine errorLine = null;
 
             foreach (var section in ControlSectionProcessor.Process(readLines))
             {
-                ProgramBlockProcessor.Process(section);
+                try
+                {
+                    ProgramBlockProcessor.Process(section);
 
-                section.PassOne();
-                section.PassTwo();
+                    section.PassOne();
+                    section.PassTwo();
 
-                string path = Path.GetDirectoryName(fileName);
-                string objectFile = Path.Combine(path, section.Name + ".o.txt");
-                section.ObjectBuilder.WriteToFile(objectFile);
+                    string objectFile = Path.Combine(path, section.Name + ".o.txt");
+                    section.ObjectBuilder.WriteToFile(objectFile);
+                }
+                catch (AssemblyException ex)
+                {
+                    errorMessage = ex.Message;
+                    Console.WriteLine(errorMessage);
+                    if (ex.Line != null)
+                    {
+                        Console.WriteLine(ex.Line);
+                        errorLine = ex.Line;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    errorMessage = ex.Message;
+                    Console.WriteLine(ex.Message);
+                }
 
                 string listingFile = Path.Combine(path, section.Name + ".list.txt");
-                section.GenerateListing(listingFile);
+                section.GenerateListing(listingFile, errorLine, errorMessage);
             }
         }
     }

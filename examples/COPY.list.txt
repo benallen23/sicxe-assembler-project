@@ -1,53 +1,54 @@
 000001      COPY    START   0       .COPY FILE FROM INPUT TO OUTPUT      
-000002 0000 FIRST   STL     RETADR  .SAVE RETURN ADDRESS                 172063
-000003 0003 CLOOP   JSUB    RDREC   .READ INPUT RECORD                   4B2021
-000004 0006         LDA     LENGTH  .TEST FOR EOF (LENGTH = 0)           032060
-000005 0009         COMP    #0                                           290000
-000006 000C         JEQ     ENDFIL  .EXIT IF EOF FOUND                   332006
-000007 000F         JSUB    WRREC   .WRITE OUTPUT RECORD                 4B203B
-000008 0012         J       CLOOP   .LOOP                                3F2FEE
-000009 0015 ENDFIL  LDA     =C'EOF' .INSERT END OF FILE MARKER           032055
-000010 0018         STA     BUFFER                                       0F2056
-000011 001B         LDA     #3                                           010003
-000012 001E         STA     LENGTH                                       0F2048
-000013 0021         JSUB    WRREC                                        4B2029
-000014 0024         J       @RETADR .RETURN TO CALLER                    3E203F
-000026 0027 RDREC   CLEAR   X       .CLEAR LOOP COUNTER                  B410
-000027 0029         CLEAR   A       .CLEAR A TO ZERO                     B400
-000028 002B         CLEAR   S       .CLEAR S TO ZERO                     B440
-000029 002D         +LDT    #MAXLEN                                      75101000
-000030 0031 RLOOP   TD      INPUT   .TEST INPUT DEVICE                   E32038
-000031 0034         JEQ     RLOOP   LOOP UNTIL READY                     332FFA
-000032 0037         RD      INPUT   .READ CHARACTER INTO REGISTER A      DB2032
-000033 003A         COMPR   A,S     .TEST FOR END OF RECORD (X'00')      A004
-000034 003C         JEQ     EXIT    .EXIT LOOP IF EOR                    332008
-000035 003F         STCH    BUFFER,X        .STORE CHARACTER IN BUFFER   57A02F
-000036 0042         TIXR    T       .LOOP UNLESS MAX LENGTH HAS BEEN REACHED B850
-000037 0044         JLT     RLOOP                                        3B2FEA
-000038 0047 EXIT    STX     LENGTH  .SAVE RECORD LENGTH                  13201F
-000039 004A         RSUB            RETURN TO CALLER                     4C0000
-000046 004D WRREC   CLEAR   X       .CLEAR LOOP COUNTER                  B410
-000047 004F         LDT     LENGTH                                       772017
-000048 0052 WLOOP   TD      =X'05'  .TEST INPUT DEVICE                   E3201B
-000049 0055         JEQ     WLOOP   .LOOP UNTIL READY                    332FFA
-000050 0058         LDCH    BUFFER,X        .GET CHARACTER FROM BUFFER   53A016
-000051 005B         WD      =X'05'  .WRITE CHARACTER                     DF2012
-000052 005E         TIXR    T       .LOOP UNTIL ALL CHARACTERS HAVE BEEN WRITTEN B850
-000053 0060         JLT     WLOOP                                        3B2FEF
-000054 0063         RSUB            .RETURN TO CALLER                    4C0000
-000016 0066 RETADR  RESW    1                                            
-000017 0069 LENGTH  RESW    1       .LENGTH OF RECORD                    
-000041 006C INPUT   BYTE    X'F1'   .CODE FOR INPUT DEVICE               F1
-000042      .                                                            
-000043      .       SUBROUTINE TO WRITE RECORD INTO BUFFER                   
-000044      .                                                            
-000056              LTORG                                                
-       006D *       BYTE C'EOF'  . =C'EOF'                               454F46
-       0070 *       BYTE X'05'  . =X'05'                                 05
-000057              END     FIRST                                        
-000019 0071 BUFFER  RESB    4096    .4096-BYTE BUFFER AREA               
-000020      BUFEND  EQU     *       .FIRST LOCATION AFTER BUFFER         
-000021      MAXLEN  EQU     BUFEND-BUFFER   .MAXIMUM RECORD LENGTH       
-000022      .                                                            
-000023      .       SUBROUTINE TO READ RECORD INTO BUFFER                    
-000024      .                                                            
+000033      .                                                            
+000034      .       MAIN PROGRAM                                         
+000035      .                                                            
+000036 0000 FIRST   STL     RETADR  .SAVE RETURN ADDRESS                 172064
+000037      .CLOOP  RDBUFF  F1,BUFFER,LENGTH        .READ RECORD INTO BUFFER 
+000006 0003 CLOOP   CLEAR   X       .CLEAR LOOP COUNTER                  B410
+000007 0005         CLEAR   A                                            B400
+000008 0007         CLEAR   S                                            B440
+000009 0009         +LDT    #4096   .SETMAXIMUM RECORD LENGTH            75101000
+000010              TD      =X'F1'  .TEST INPUT DEVICE                   
+^#####################################
+ # ERROR: Displacement out of range. #
+ #####################################
+000011              JEQ     *-3     .LOOP UNTIL READY                    
+000012              RD      =X'F1'  .READ CHARACTER INTO REG A           
+000013              COMPR   A,S     .TEST FOR END OF RECORD              
+000014              JEQ     *+11    .EXIT LOOP IF EOR                    
+000015              STCH    BUFFER,X        .STORE CHARACTER IN BUFFER   
+000016              TIXR    T       .LOOP UNLESS MAXIMUM LENGTH HAS BEEN REACHED 
+000017              JLT     *-19                                         
+000018              STX     LENGTH  .SAVE RECORD LENGTH                  
+000038              LDA     LENGTH  .TEST FOR END OF FILE                
+000039              COMP    #0                                           
+000040              JEQ     ENDFIL  .EXIT IF EOF FOUND                   
+000041      .       WRBUFF  05,BUFFER,LENGTH        .WRITE OUTPUT RECORD 
+000024              CLEAR   X       .CLEAR LOOP COUNTER                  
+000025              LDT     LENGTH                                       
+000026              LDCH    BUFFER,X        .GET CHARACTER FROM BUFFER   
+000027              TD      =X'05'  .TEST OUTPUT DEVICE                  
+000028              JEQ     *-3     .LOOP UNTIL READY                    
+000029              WD      =X'05'  .WRITE CHARACTER                     
+000030              TIXR    T       .LOOP UNTIL ALL CHARACTERS HAVE BEEN WRITTEN 
+000031              JLT     *-14                                         
+000042              J       CLOOP   .LOOP                                
+000043      .ENDFIL WRBUFF  05,BUFFER,THREE .WRITE OUTPUT RECORD         
+000024      ENDFIL  CLEAR   X       .CLEAR LOOP COUNTER                  
+000025              LDT     THREE                                        
+000026              LDCH    BUFFER,X        .GET CHARACTER FROM BUFFER   
+000027              TD      =X'05'  .TEST OUTPUT DEVICE                  
+000028              JEQ     *-3     .LOOP UNTIL READY                    
+000029              WD      =X'05'  .WRITE CHARACTER                     
+000030              TIXR    T       .LOOP UNTIL ALL CHARACTERS HAVE BEEN WRITTEN 
+000031              JLT     *-14                                         
+000044              J       @RETADR                                      
+000045      EOF     BYTE    C'EOF'                                       
+000046      THREE   WORD    3                                            
+000047      RETADR  RESW    1                                            
+000048      LENGTH  RESW    1       .LENGTH OF RECORD                    
+000049                  .LTORG          .Added because otherwise literals would be defined underneath BUFFER which is outside the range of format 3 
+000050      BUFFER  RESB    4096    .4096-BYTE BUFFER AREA               
+000051              END     FIRST                                        
+            *       BYTE X'F1'  . =X'F1'                                 
+            *       BYTE X'05'  . =X'05'                                 
