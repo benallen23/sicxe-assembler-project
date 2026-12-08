@@ -1,10 +1,11 @@
-﻿using System;
+﻿using sicxe_assembler.Models;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace sicxe_assembler
+namespace sicxe_assembler.Processors
 {
     internal static class Parser
     {
@@ -16,7 +17,7 @@ namespace sicxe_assembler
 
             foreach (var line in lines)
             {
-                if (String.IsNullOrWhiteSpace(line.Text)) // Disregard blank lines
+                if (string.IsNullOrWhiteSpace(line.Text)) // Disregard blank lines
                 {
                     line.LineType = LineType.Empty;
                     continue;
@@ -28,8 +29,8 @@ namespace sicxe_assembler
                     continue;
                 }
 
-                String text = line.Text;
-                String[] parts;
+                string text = line.Text;
+                string[] parts;
 
                 // Parse the label
                 if (!char.IsWhiteSpace(text[0]))
@@ -49,7 +50,7 @@ namespace sicxe_assembler
 
                 // Parse the instruction
 
-                if (String.IsNullOrEmpty(text) || text[0] == '.' || text[0] == ';')
+                if (string.IsNullOrEmpty(text) || text[0] == '.' || text[0] == ';')
                 {
                     continue;
                 }
@@ -68,7 +69,7 @@ namespace sicxe_assembler
 
                     text = parts[1];
 
-                if (String.IsNullOrEmpty(text) || text[0] == '.' || text[0] == ';')
+                if (string.IsNullOrEmpty(text) || text[0] == '.' || text[0] == ';')
                 {
                     continue;
                 }
@@ -96,9 +97,9 @@ namespace sicxe_assembler
             }
         }
 
-        private static String[] Split(String text)
+        private static string[] Split(string text)
         {
-            var parts = new String[2];
+            var parts = new string[2];
             int i = 0;
             bool quote = false;
 

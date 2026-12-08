@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace sicxe_assembler
+namespace sicxe_assembler.Models
 {
     internal class FlagBits
     {
@@ -17,7 +17,7 @@ namespace sicxe_assembler
 
         public bool isImmediate()
         {
-            return (I == true && N == false);
+            return I == true && N == false;
         }
     }
 }

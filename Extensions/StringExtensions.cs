@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace sicxe_assembler
+namespace sicxe_assembler.Extensions
 {
     using System;
     using System.Text;
@@ -24,7 +24,7 @@ namespace sicxe_assembler
                 if (c == '\t')
                 {
                     // Calculate spaces needed to reach the next tab stop
-                    int spacesToAdd = tabSize - (column % tabSize);
+                    int spacesToAdd = tabSize - column % tabSize;
                     sb.Append(' ', spacesToAdd);
                     column += spacesToAdd;
                 }

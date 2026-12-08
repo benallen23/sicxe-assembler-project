@@ -1,13 +1,22 @@
-﻿using System;
+﻿using sicxe_assembler.Exceptions;
+using sicxe_assembler.Models;
+using sicxe_assembler.Processors;
+using System;
 using System.Globalization;
 
 namespace sicxe_assembler
 {
-    class Program
+    public class Program
     {
-        static void Main(string[] args)
+        static public void Main(string[] args)
         {
             String fileName = @"C:\Users\sealb\Documents\sicxe-assembler\examples\macros.txt";
+
+            if (args != null && args.Length > 1)
+            {
+                fileName = args[1];
+            }
+
             OperationTable.Initialize();
             List<AssemblyLine> readLines = null;
 

@@ -1,10 +1,12 @@
-﻿using System;
+﻿using sicxe_assembler.Models;
+using sicxe_assembler.ObjectRecords;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace sicxe_assembler
+namespace sicxe_assembler.Processors
 {
     internal class ObjectBuilder
     {

@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace sicxe_assembler
+namespace sicxe_assembler.ObjectRecords
 {
     internal class EndRecord
     {
