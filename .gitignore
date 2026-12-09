@@ -340,7 +340,7 @@ ASALocalRun/
 
 # MSBuild Binary and Structured Log
 *.binlog
-
+*.vsidx
 # NVidia Nsight GPU debugger configuration file
 *.nvuser
 
