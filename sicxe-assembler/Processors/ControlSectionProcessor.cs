@@ -1,14 +1,11 @@
 ﻿using sicxe_assembler.Exceptions;
 using sicxe_assembler.Models;
-using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace sicxe_assembler.Processors
 {
+    /// <summary>
+    /// Splits assembly lines into a list of control sections, with each section having its own list of assembly lines
+    /// </summary>
     internal static class ControlSectionProcessor
     {
 
@@ -47,7 +44,7 @@ namespace sicxe_assembler.Processors
 
             return controlSections;
         }
-        
+
         public static ControlSection FirstControlSection()
         {
             return controlSections[0];

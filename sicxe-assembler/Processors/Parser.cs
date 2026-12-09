@@ -1,15 +1,13 @@
 ﻿using sicxe_assembler.Models;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace sicxe_assembler.Processors
 {
+    /// <summary>
+    /// Parses AssemblyLine text into individual fields: Label, Instruction, etc.
+    /// </summary>
     internal static class Parser
     {
-        private static string[] directives = ["BYTE", "WORD", "RESB", "RESW", "START", 
+        private static string[] directives = ["BYTE", "WORD", "RESB", "RESW", "START",
             "END", "BASE", "LTORG", "EQU", "ORG", "USE", "CSECT", "EXTDEF", "EXTREF"];
 
         public static void Parse(List<AssemblyLine> lines)
@@ -57,7 +55,7 @@ namespace sicxe_assembler.Processors
 
                 parts = Split(text); // -> [instruction, the rest]
                 line.Instruction = parts[0].ToUpper();
-                 
+
                 if (directives.Contains(line.Instruction))
                 {
                     line.LineType = LineType.Directive;
@@ -67,7 +65,7 @@ namespace sicxe_assembler.Processors
                     line.LineType = LineType.Instruction;
                 }
 
-                    text = parts[1];
+                text = parts[1];
 
                 if (string.IsNullOrEmpty(text) || text[0] == '.' || text[0] == ';')
                 {
@@ -96,7 +94,11 @@ namespace sicxe_assembler.Processors
                 }
             }
         }
-
+        /// <summary>
+        /// Splits text at the first whitespace character, returns an array containing the first word and the rest of the text 
+        /// </summary>
+        /// <param name="text"></param>
+        /// <returns></returns>
         private static string[] Split(string text)
         {
             var parts = new string[2];
@@ -124,7 +126,8 @@ namespace sicxe_assembler.Processors
 
             parts[0] = text.Substring(0, i);
 
-            if (i < text.Length) {
+            if (i < text.Length)
+            {
                 parts[1] = text.Substring(i).TrimStart();
             }
             else

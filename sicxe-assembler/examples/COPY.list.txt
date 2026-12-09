@@ -8,47 +8,44 @@
 000007 0005         CLEAR   A                                            B400
 000008 0007         CLEAR   S                                            B440
 000009 0009         +LDT    #4096   .SETMAXIMUM RECORD LENGTH            75101000
-000010              TD      =X'F1'  .TEST INPUT DEVICE                   
-^#####################################
- # ERROR: Displacement out of range. #
- #####################################
-000011              JEQ     *-3     .LOOP UNTIL READY                    
-000012              RD      =X'F1'  .READ CHARACTER INTO REG A           
-000013              COMPR   A,S     .TEST FOR END OF RECORD              
-000014              JEQ     *+11    .EXIT LOOP IF EOR                    
-000015              STCH    BUFFER,X        .STORE CHARACTER IN BUFFER   
-000016              TIXR    T       .LOOP UNLESS MAXIMUM LENGTH HAS BEEN REACHED 
-000017              JLT     *-19                                         
-000018              STX     LENGTH  .SAVE RECORD LENGTH                  
-000038              LDA     LENGTH  .TEST FOR END OF FILE                
-000039              COMP    #0                                           
-000040              JEQ     ENDFIL  .EXIT IF EOF FOUND                   
+000010 000D         TD      =X'F1'  .TEST INPUT DEVICE                   E3205D
+000011 0010         JEQ     *-3     .LOOP UNTIL READY                    332FFA
+000012 0013         RD      =X'F1'  .READ CHARACTER INTO REG A           DB2057
+000013 0016         COMPR   A,S     .TEST FOR END OF RECORD              A004
+000014 0018         JEQ     *+11    .EXIT LOOP IF EOR                    332008
+000015 001B         STCH    BUFFER,X        .STORE CHARACTER IN BUFFER   57A051
+000016 001E         TIXR    T       .LOOP UNLESS MAXIMUM LENGTH HAS BEEN REACHED B850
+000017 0020         JLT     *-19                                         3B2FEA
+000018 0023         STX     LENGTH  .SAVE RECORD LENGTH                  132044
+000038 0026         LDA     LENGTH  .TEST FOR END OF FILE                032041
+000039 0029         COMP    #0                                           290000
+000040 002C         JEQ     ENDFIL  .EXIT IF EOF FOUND                   332019
 000041      .       WRBUFF  05,BUFFER,LENGTH        .WRITE OUTPUT RECORD 
-000024              CLEAR   X       .CLEAR LOOP COUNTER                  
-000025              LDT     LENGTH                                       
-000026              LDCH    BUFFER,X        .GET CHARACTER FROM BUFFER   
-000027              TD      =X'05'  .TEST OUTPUT DEVICE                  
-000028              JEQ     *-3     .LOOP UNTIL READY                    
-000029              WD      =X'05'  .WRITE CHARACTER                     
-000030              TIXR    T       .LOOP UNTIL ALL CHARACTERS HAVE BEEN WRITTEN 
-000031              JLT     *-14                                         
-000042              J       CLOOP   .LOOP                                
+000024 002F         CLEAR   X       .CLEAR LOOP COUNTER                  B410
+000025 0031         LDT     LENGTH                                       772036
+000026 0034         LDCH    BUFFER,X        .GET CHARACTER FROM BUFFER   53A038
+000027 0037         TD      =X'05'  .TEST OUTPUT DEVICE                  E32034
+000028 003A         JEQ     *-3     .LOOP UNTIL READY                    332FFA
+000029 003D         WD      =X'05'  .WRITE CHARACTER                     DF202E
+000030 0040         TIXR    T       .LOOP UNTIL ALL CHARACTERS HAVE BEEN WRITTEN B850
+000031 0042         JLT     *-14                                         3B2FEF
+000042 0045         J       CLOOP   .LOOP                                3F2FBB
 000043      .ENDFIL WRBUFF  05,BUFFER,THREE .WRITE OUTPUT RECORD         
-000024      ENDFIL  CLEAR   X       .CLEAR LOOP COUNTER                  
-000025              LDT     THREE                                        
-000026              LDCH    BUFFER,X        .GET CHARACTER FROM BUFFER   
-000027              TD      =X'05'  .TEST OUTPUT DEVICE                  
-000028              JEQ     *-3     .LOOP UNTIL READY                    
-000029              WD      =X'05'  .WRITE CHARACTER                     
-000030              TIXR    T       .LOOP UNTIL ALL CHARACTERS HAVE BEEN WRITTEN 
-000031              JLT     *-14                                         
-000044              J       @RETADR                                      
-000045      EOF     BYTE    C'EOF'                                       
-000046      THREE   WORD    3                                            
-000047      RETADR  RESW    1                                            
-000048      LENGTH  RESW    1       .LENGTH OF RECORD                    
-000049                  .LTORG          .Added because otherwise literals would be defined underneath BUFFER which is outside the range of format 3 
-000050      BUFFER  RESB    4096    .4096-BYTE BUFFER AREA               
+000024 0048 ENDFIL  CLEAR   X       .CLEAR LOOP COUNTER                  B410
+000025 004A         LDT     THREE                                        772017
+000026 004D         LDCH    BUFFER,X        .GET CHARACTER FROM BUFFER   53A01F
+000027 0050         TD      =X'05'  .TEST OUTPUT DEVICE                  E3201B
+000028 0053         JEQ     *-3     .LOOP UNTIL READY                    332FFA
+000029 0056         WD      =X'05'  .WRITE CHARACTER                     DF2015
+000030 0059         TIXR    T       .LOOP UNTIL ALL CHARACTERS HAVE BEEN WRITTEN B850
+000031 005B         JLT     *-14                                         3B2FEF
+000044 005E         J       @RETADR                                      3E2006
+000045 0061 EOF     BYTE    C'EOF'                                       454F46
+000046 0064 THREE   WORD    3                                            000003
+000047 0067 RETADR  RESW    1                                            
+000048 006A LENGTH  RESW    1       .LENGTH OF RECORD                    
+000049                  LTORG           .Added because otherwise literals would be defined underneath BUFFER which is outside the range of format 3 
+       006D *       BYTE X'F1'  . =X'F1'                                 F1
+       006E *       BYTE X'05'  . =X'05'                                 05
+000050 006F BUFFER  RESB    4096    .4096-BYTE BUFFER AREA               
 000051              END     FIRST                                        
-            *       BYTE X'F1'  . =X'F1'                                 
-            *       BYTE X'05'  . =X'05'                                 

@@ -1,34 +1,34 @@
 ﻿using sicxe_assembler.Exceptions;
 using sicxe_assembler.Models;
 using sicxe_assembler.Processors;
-using System;
-using System.Collections;
-using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using System.Text;
-using System.Threading.Tasks;
 
 namespace sicxe_assembler
 {
+    /// <summary>
+    /// Represents a control section and includes the logic for assembling
+    /// </summary>
     internal class ControlSection
     {
+        public static bool BaseBeforePC { get; set; } = false; // If true, format 3 instructions will check if base-relative is applicable first
+        public string Name { get; set; } = "PROG"; // Control section name
+        public List<AssemblyLine> AssemblyLines { get; set; } // List of the assembly lines included in this control section
+        public ObjectBuilder ObjectBuilder { get; set; } // ObjectBuilder for this control section
+
         private List<Symbol> SymbolTable;
         private List<Literal> LiteralTable;
-        public string Name { get; set; } = "PROG";
-        public List<AssemblyLine> AssemblyLines { get; set; }
-        public ObjectBuilder ObjectBuilder { get; set; }
         private int StartAddress = 0;
-        public int EndAddress = -1;
-        private int locCtr = 0;
+        private int EndAddress = -1;
+        private int locCtr = 0; // Location Counter for this control section
         private Expression LastExpression = null;
-        private bool hasCSect = false;
-        private AssemblyLine currentLine = null;
+        private bool hasCSect = false; // Includes the CSECT directive
+        private AssemblyLine currentLine = null; // Represents the current line being processed
 
-        private List<string> ExtDefSymbols;
+        private List<string> ExtDefSymbols; // A list of symbols specified by EXTDEF defined in this control section
 
-        private readonly string[] byteInstructions = { "LDCH", "STCH", "RD", "TD", "WD" };
-        
+        private readonly string[] byteInstructions = { "LDCH", "STCH", "RD", "TD", "WD" }; // Instructions that require BYTE for literals
+
         public ControlSection(bool hasCSect) // Control section begins with CSECT instruction
         {
             ObjectBuilder = new ObjectBuilder();
@@ -50,12 +50,15 @@ namespace sicxe_assembler
         {
             ObjectBuilder.AddObjectCode(address, bytes);
         }
-
+        /// <summary>
+        /// Called after Pass 2 is completed
+        /// </summary>
+        /// <param name="lastAddress"></param>
         public void Finalize(int lastAddress)
         {
             ObjectBuilder.SetStartAddress(StartAddress, Name);
             ObjectBuilder.SetObjectLength(lastAddress - StartAddress);
-            
+
             if (!hasCSect)
             {
                 if (EndAddress == -1)
@@ -66,6 +69,7 @@ namespace sicxe_assembler
                 ObjectBuilder.SetEndAddress(EndAddress);
             }
 
+            // Generate "D" records
             if (ExtDefSymbols.Count > 0)
             {
                 foreach (var label in ExtDefSymbols)
@@ -75,6 +79,7 @@ namespace sicxe_assembler
                 }
             }
 
+            // Generate "R" records
             foreach (var symbol in SymbolTable)
             {
                 if (symbol.IsExternal)
@@ -84,6 +89,10 @@ namespace sicxe_assembler
             }
         }
 
+        /// <summary>
+        /// Pass one of the two-pass assembling process. Determines label addresses and builds a symbol table
+        /// </summary>
+        /// <exception cref="AssemblyException"></exception>
         public void PassOne()
         {
             locCtr = 0;
@@ -125,6 +134,7 @@ namespace sicxe_assembler
 
                 if (line.Label != "")
                 {
+                    // Creating new symbol
                     Symbol symbol = new Symbol();
                     symbol.Label = line.Label;
                     SymbolTable.Add(symbol);
@@ -180,7 +190,7 @@ namespace sicxe_assembler
                     line.Operand1 = literal.Label;
                 }
 
-                if (line.Instruction[0] == '+')
+                if (line.Instruction[0] == '+') // Format 4 instructions are prefixed with a '+'
                 {
                     locCtr += 4;
                     continue;
@@ -188,11 +198,11 @@ namespace sicxe_assembler
 
                 if (OperationTable.OpTable.TryGetValue(line.Instruction, out var op))
                 {
-                    locCtr += op[1];
+                    locCtr += op[1]; // Increments Location Counter by the number of bytes (format)
                 }
                 else
                 {
-                    switch (line.Instruction)
+                    switch (line.Instruction) // Handling directives
                     {
                         case "WORD":
                             locCtr += 3;
@@ -255,9 +265,14 @@ namespace sicxe_assembler
                     }
                 }
             }
+
             lineIndex += insertLiterals(lineIndex);
         }
 
+        /// <summary>
+        /// Pass two of the two-pass assembling process. Builds object code
+        /// </summary>
+        /// <exception cref="AssemblyException"></exception>
         public void PassTwo()
         {
             locCtr = 0;
@@ -273,6 +288,7 @@ namespace sicxe_assembler
                     continue;
                 }
 
+                // Handles START, BASE, and NOBASE directives
                 if (line.Instruction == "START")
                 {
                     if (line.Operand1 != "")
@@ -311,7 +327,7 @@ namespace sicxe_assembler
                     continue;
                 }
 
-                if (line.Instruction[0] == '+')
+                if (line.Instruction[0] == '+') // Checking if Format 4
                 {
                     format4 = true;
                     line.Instruction = line.Instruction.Substring(1);
@@ -321,6 +337,7 @@ namespace sicxe_assembler
                     format4 = false;
                 }
 
+                // Builds object code from OpTable
                 if (OperationTable.OpTable.TryGetValue(line.Instruction, out var op))
                 {
                     switch (op[1])
@@ -353,14 +370,14 @@ namespace sicxe_assembler
                 }
                 else
                 {
-                    switch (line.Instruction)
+                    switch (line.Instruction) // Handling directives
                     {
                         case "WORD":
                             {
                                 byte byte1;
                                 byte byte2;
                                 byte byte3;
-                                
+
                                 var wordValue = getWordValue(line.Operand1, out bool isLocation);
 
                                 byte1 = (byte)(wordValue >> 16);
@@ -385,7 +402,7 @@ namespace sicxe_assembler
                                 locCtr += 3;
 
                                 break;
-                            }                        
+                            }
                         case "BYTE":
                             {
                                 Expression expression = getExpression(line.Operand1);
@@ -453,6 +470,15 @@ namespace sicxe_assembler
                         case "ORG":
                             locCtr = getWordValue(line.Operand1);
                             break;
+                        case "LTORG":
+                        case "EQU":
+                        case "USE":
+                        case "CSECT":
+                        case "EXTDEF":
+                        case "EXTREF":
+                            break;
+                        default:
+                            throw new AssemblyException("ERROR: Invalid instruction", line);
                     }
                 }
             }
@@ -481,6 +507,13 @@ namespace sicxe_assembler
             }
         }
 
+        /// <summary>
+        /// Building object code for lines with Format 2 instructions
+        /// </summary>
+        /// <param name="locCtr"></param>
+        /// <param name="opCode"></param>
+        /// <param name="line"></param>
+        /// <exception cref="AssemblyException"></exception>
         private void formatTwo(int locCtr, byte opCode, AssemblyLine line)
         {
             switch (line.Instruction)
@@ -552,6 +585,14 @@ namespace sicxe_assembler
             }
         }
 
+        /// <summary>
+        /// Building object code for lines with Format 3 instructions
+        /// </summary>
+        /// <param name="locCtr"></param>
+        /// <param name="opCode"></param>
+        /// <param name="line"></param>
+        /// <param name="baseValue"></param>
+        /// <exception cref="AssemblyException"></exception>
         private void formatThree(int locCtr, byte opCode, AssemblyLine line, int baseValue)
         {
             FlagBits bits = new FlagBits();
@@ -573,7 +614,9 @@ namespace sicxe_assembler
                 throw new AssemblyException("ERROR: Missing operands.", currentLine);
             }
 
-            if (line.Operand2 == "X")
+            // Handling addressing modes
+
+            if (line.Operand2 == "X") // Indexed
             {
                 bits.X = true;
             }
@@ -582,12 +625,12 @@ namespace sicxe_assembler
                 throw new AssemblyException("ERROR: Invalid operand.", currentLine);
             }
 
-            if (op1[0] == '#')
+            if (op1[0] == '#') // Immediate
             {
                 bits.I = true;
                 op1 = op1.Substring(1);
             }
-            else if (op1[0] == '@')
+            else if (op1[0] == '@') // Indirect
             {
                 bits.N = true;
                 op1 = op1.Substring(1);
@@ -611,28 +654,54 @@ namespace sicxe_assembler
             }
             else
             {
-                if (baseValue != -1)
+                if (BaseBeforePC)
                 {
-                    disp = opVal - baseValue;
-                    if (disp <= 4096 && disp >= 0)
+                    if (baseValue != -1)
                     {
-                        bits.B = true;
+                        disp = opVal - baseValue;
+                        if (disp <= 4096 && disp >= 0)
+                        {
+                            bits.B = true;
+                        }
+                    }
+
+                    if (bits.B == false)
+                    {
+                        disp = opVal - (locCtr + 3);
+                        if (disp <= 2047 && disp >= -2048)
+                        {
+                            bits.P = true;
+                        }
+                        else
+                        {
+                            throw new AssemblyException("ERROR: Displacement out of range.", line);
+                        }
                     }
                 }
-
-                if (bits.B == false)
+                else
                 {
                     disp = opVal - (locCtr + 3);
                     if (disp <= 2047 && disp >= -2048)
                     {
                         bits.P = true;
                     }
-                    else
+                    else if (baseValue != -1)
+                    {
+                        disp = opVal - baseValue;
+                        if (disp <= 4096 && disp >= 0)
+                        {
+                            bits.B = true;
+                        }
+                    }
+                    if (bits.P == false && bits.B == false)
                     {
                         throw new AssemblyException("ERROR: Displacement out of range.", line);
                     }
                 }
+
             }
+
+            // Building object code
 
             int byte1 = opCode;
             int byte2;
@@ -673,12 +742,20 @@ namespace sicxe_assembler
             addBytes(locCtr, line.ObjectCode);
         }
 
+        /// <summary>
+        /// Builds object code for lines with Format 4 instructions
+        /// </summary>
+        /// <param name="locCtr"></param>
+        /// <param name="opCode"></param>
+        /// <param name="line"></param>
+        /// <param name="baseValue"></param>
+        /// <exception cref="AssemblyException"></exception>
         private void formatFour(int locCtr, byte opCode, AssemblyLine line, int baseValue)
         {
             FlagBits bits = new FlagBits();
             String op1 = line.Operand1;
 
-            bool immediate = false;
+
             int disp = 0;
 
             if (line.Instruction == "RSUB")
@@ -697,7 +774,9 @@ namespace sicxe_assembler
                 throw new AssemblyException("ERROR: Missing operands.", line);
             }
 
-            if (line.Operand2 == "X")
+            // Handling addressing modes
+
+            if (line.Operand2 == "X") // Indexed
             {
                 bits.X = true;
             }
@@ -706,15 +785,14 @@ namespace sicxe_assembler
                 throw new AssemblyException("ERROR: Invalid operand.", line);
             }
 
-            if (op1[0] == '#')
+            if (op1[0] == '#') // Immediate
             {
                 bits.I = true;
-                immediate = true;
 
                 op1 = op1.Substring(1);
 
             }
-            else if (op1[0] == '@')
+            else if (op1[0] == '@') // Indirect
             {
                 bits.N = true;
                 op1 = op1.Substring(1);
@@ -728,6 +806,8 @@ namespace sicxe_assembler
             int opVal = getWordValue(op1, out bool isLocation);
 
             disp = opVal;
+
+            // Building object code
 
             int byte1 = opCode;
             int byte2;
@@ -772,6 +852,11 @@ namespace sicxe_assembler
             }
         }
 
+        /// <summary>
+        /// Inserts the BYTE and WORD instructions for literals after an LTORG or at the end of the program
+        /// </summary>
+        /// <param name="lineIndex"></param>
+        /// <returns></returns>
         private int insertLiterals(int lineIndex)
         {
             int count = 0;
@@ -808,6 +893,12 @@ namespace sicxe_assembler
             return count;
         }
 
+        /// <summary>
+        /// Returns the register number given the representative string
+        /// </summary>
+        /// <param name="reg"></param>
+        /// <returns></returns>
+        /// <exception cref="AssemblyException"></exception>
         private byte getRegister(string reg)
         {
             switch (reg)
@@ -823,6 +914,13 @@ namespace sicxe_assembler
             }
         }
 
+        /// <summary>
+        /// Gets an expression which must be a word value, generates an error if it's not
+        /// </summary>
+        /// <param name="op"></param>
+        /// <param name="isLocation"></param>
+        /// <returns></returns>
+        /// <exception cref="AssemblyException"></exception>
         private int getWordValue(string op, out bool isLocation)
         {
             var expression = getExpression(op);
@@ -836,11 +934,22 @@ namespace sicxe_assembler
             return expression.Value;
         }
 
+        /// <summary>
+        /// Gets an expression which must be a word value, generates an error if it's not
+        /// </summary>
+        /// <param name="op"></param>
+        /// <returns></returns>
         private int getWordValue(string op)
         {
             return getWordValue(op, out bool _);
         }
 
+        /// <summary>
+        /// Parses an expression, which can be a character string (C'...') or one or more symbols or numbers seperated by + or -
+        /// </summary>
+        /// <param name="op"></param>
+        /// <returns></returns>
+        /// <exception cref="AssemblyException"></exception>
         private Expression getExpression(string op)
         {
             Expression expression = new Expression();
@@ -852,7 +961,7 @@ namespace sicxe_assembler
                 throw new AssemblyException("ERROR: Missing operand.", currentLine);
             }
 
-            if (op.StartsWith("C'"))
+            if (op.StartsWith("C'")) // Character string
             {
                 String ch = op.Substring(2).TrimEnd('\'');
                 expression.IsString = true;
@@ -864,13 +973,15 @@ namespace sicxe_assembler
 
             char nextPlusMinusChar = '+';
 
+            // Loop until entire expression is parsed
             while (op.Length > 0)
             {
                 string term;
-                int plusMinusPos = op.IndexOfAny(['+', '-']);
+                int plusMinusPos = op.IndexOfAny(['+', '-']); // Position of the first '+' or '-'
                 int termValue = 0;
                 char plusMinusChar = nextPlusMinusChar;
 
+                // Set term to the left part of the expression, op will be the right part
                 if (plusMinusPos > 0)
                 {
                     term = op.Substring(0, plusMinusPos);
@@ -883,9 +994,9 @@ namespace sicxe_assembler
                     op = "";
                 }
 
-                if (term == "*")
+                if (term == "*") // '*' = Current location counter
                 {
-                    termValue = locCtr;
+                    termValue = locCtr; // Since this is a location, it has to be added to the Symbols or MinusSymbols list
                     if (plusMinusChar == '+')
                     {
                         expression.Symbols.Add(term);
@@ -895,12 +1006,11 @@ namespace sicxe_assembler
                         expression.MinusSymbols.Add(term);
                     }
                 }
-
-                else if (int.TryParse(term, out opValue))
+                else if (int.TryParse(term, out opValue)) // If term is an integer
                 {
                     termValue = opValue;
                 }
-                else if (term.StartsWith("X'"))
+                else if (term.StartsWith("X'")) // If term is a hex value
                 {
                     String hex = term.Substring(2).TrimEnd('\'');
                     if (int.TryParse(hex, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int hexNumber))
@@ -912,7 +1022,7 @@ namespace sicxe_assembler
                         throw new AssemblyException("ERROR: Invalid hex operand.", currentLine);
                     }
                 }
-                else
+                else // Otherwise, assume term is a symbol
                 {
                     var symbol = getSymbol(term);
                     termValue = symbol.Address;
@@ -932,6 +1042,7 @@ namespace sicxe_assembler
                     }
                 }
 
+                // Handles addition and subtraction
                 if (plusMinusChar == '+')
                 {
                     expression.Value += termValue;
@@ -946,6 +1057,12 @@ namespace sicxe_assembler
             return expression;
         }
 
+        /// <summary>
+        /// Returns the Symbol associated with an operand in the Symbol Table
+        /// </summary>
+        /// <param name="op"></param>
+        /// <returns></returns>
+        /// <exception cref="AssemblyException"></exception>
         private Symbol getSymbol(string op)
         {
             var sym = SymbolTable.FirstOrDefault(s => s.Label == op);
@@ -960,9 +1077,15 @@ namespace sicxe_assembler
             }
         }
 
+        /// <summary>
+        /// Generates the listing file for this control section
+        /// </summary>
+        /// <param name="fileName"></param>
+        /// <param name="errorLine"></param>
+        /// <param name="errorMessage"></param>
         public void GenerateListing(string fileName, AssemblyLine errorLine, string errorMessage)
         {
-            using (var writer = File.CreateText(fileName)) 
+            using (var writer = File.CreateText(fileName))
             {
                 foreach (var line in AssemblyLines)
                 {

@@ -1,13 +1,10 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace sicxe_assembler
+﻿namespace sicxe_assembler
 {
     internal static class OperationTable
     {
+        /// <summary>
+        /// A dictionary operation table containing the instructions, opcode, and format
+        /// </summary>
         public static Dictionary<String, byte[]> OpTable { get; set; }
 
         public static void Initialize()

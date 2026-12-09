@@ -1,13 +1,11 @@
 ﻿using sicxe_assembler.Models;
 using sicxe_assembler.ObjectRecords;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace sicxe_assembler.Processors
 {
+    /// <summary>
+    /// Methods for building object code
+    /// </summary>
     internal class ObjectBuilder
     {
         private List<TextRecord> textRecords = new List<TextRecord>();
@@ -44,6 +42,11 @@ namespace sicxe_assembler.Processors
 
         }
 
+        /// <summary>
+        /// Add an array of bytes to the current text record
+        /// </summary>
+        /// <param name="address"></param>
+        /// <param name="data"></param>
         public void AddObjectCode(int address, params byte[] data)
         {
             if (currentRecord == null || currentRecord.Length + data.Length >= 30 || address != nextAddress)
@@ -60,6 +63,10 @@ namespace sicxe_assembler.Processors
             nextAddress = address + data.Length;
         }
 
+        /// <summary>
+        /// Output all object code records to a file
+        /// </summary>
+        /// <param name="fileName"></param>
         public void WriteToFile(string fileName)
         {
             using (var file = File.CreateText(fileName))

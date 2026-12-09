@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.Text;
 
 namespace sicxe_assembler.ObjectRecords
 {
@@ -31,7 +27,7 @@ namespace sicxe_assembler.ObjectRecords
                 byte b = Bytes[i];
                 sb.Append(b.ToString("X2"));
             }
-            
+
             return sb.ToString();
         }
     }

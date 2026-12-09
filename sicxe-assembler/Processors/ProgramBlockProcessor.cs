@@ -1,12 +1,10 @@
 ﻿using sicxe_assembler.Models;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace sicxe_assembler.Processors
 {
+    /// <summary>
+    /// Re-arranges the assembly lines in a control section containing program blocks
+    /// </summary>
     internal static class ProgramBlockProcessor
     {
         public static void Process(ControlSection section)
@@ -16,7 +14,7 @@ namespace sicxe_assembler.Processors
                 return;
             }
 
-            Dictionary<string, List<AssemblyLine>> 
+            Dictionary<string, List<AssemblyLine>>
             blocks = new Dictionary<string, List<AssemblyLine>>();
             string currentBlock = "";
 

@@ -1,10 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace sicxe_assembler.ObjectRecords
+﻿namespace sicxe_assembler.ObjectRecords
 {
     internal class HeaderRecord
     {
@@ -14,7 +8,7 @@ namespace sicxe_assembler.ObjectRecords
 
         public override string ToString()
         {
-            return "H" + (ProgramName + "      ").Substring(0, 6) + StartAddress.ToString("X6") + Length.ToString("X6"); 
+            return "H" + (ProgramName + "      ").Substring(0, 6) + StartAddress.ToString("X6") + Length.ToString("X6");
         }
     }
 

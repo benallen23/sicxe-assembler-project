@@ -1,0 +1,13 @@
+000001      BASIC START 0                                                
+000002 0000         LDS     #3      .Initialize Register S to 3          6D0003
+000003 0003         LDT     #300    .Initialize Register T to 300        75012C
+000004 0006         LDX     #0      .Initialize Index Register to 0      050000
+000005 0009 ADDLP   LDA     ALPHA,X .Load Word from ALPHA into Register A 03A00D
+000006 000C         ADD     BETA,X  .Add Word From BETA                  1BA136
+000007 000F         STA     GAMMA,X .Store the Result in a work in GAMMA 0FA25F
+000008 0012         ADDR    S,X     .ADD 3 to INDEX value                9041
+000009 0014         COMPR   X,T     .Compare new INDEX value to 300      A015
+000010 0016         JLT     ADDLP   .Loop if INDEX value is less than 300 3B2FF0
+000011 0019 ALPHA   RESW    100                                          
+000012 0145 BETA    RESW    100                                          
+000013 0271 GAMMA   RESW    100                                          

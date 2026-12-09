@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "sicxe-assembler": {
+      "commandName": "Project",
+      "commandLineArgs": "C:\\Users\\sealb\\Documents\\sicxe-assembler\\sicxe-assembler\\examples\\basic.txt"
+    }
+  }
+}

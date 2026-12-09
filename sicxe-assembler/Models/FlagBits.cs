@@ -1,11 +1,8 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-namespace sicxe_assembler.Models
+﻿namespace sicxe_assembler.Models
 {
+    /// <summary>
+    /// Represents the addressing mode flags
+    /// </summary>
     internal class FlagBits
     {
         public bool N { get; set; }

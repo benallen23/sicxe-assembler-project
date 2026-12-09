@@ -1,15 +1,14 @@
 ﻿using sicxe_assembler.Extensions;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace sicxe_assembler.Models
 {
+    /// <summary>
+    /// Rrepresents a line of assembly code
+    /// </summary>
+
     internal class AssemblyLine
     {
-        public string Text { get; set; } = "";
+        public string Text { get; set; } = ""; // The entire source line
         public int LineNumber { get; set; }
         public int Address { get; set; } = -1;
         public string Label { get; set; } = "";
@@ -25,11 +24,25 @@ namespace sicxe_assembler.Models
 
         public AssemblyLine Copy()
         {
-            return new AssemblyLine() { Text = Text, LineNumber = LineNumber, Address = Address, 
-                Label = Label, Instruction = Instruction, Operand1 = Operand1, Operand2 = Operand2, 
-                MacroParams = MacroParams, LineType = LineType, ObjectCode = null };
+            return new AssemblyLine()
+            {
+                Text = Text,
+                LineNumber = LineNumber,
+                Address = Address,
+                Label = Label,
+                Instruction = Instruction,
+                Operand1 = Operand1,
+                Operand2 = Operand2,
+                MacroParams = MacroParams,
+                LineType = LineType,
+                ObjectCode = null
+            };
         }
 
+        /// <summary>
+        /// Builds a listing entry for the line
+        /// </summary>
+        /// <returns></returns>
         public override string ToString()
         {
             string text = Text.ExpandTabs();
@@ -37,7 +50,7 @@ namespace sicxe_assembler.Models
 
             if (text.Length < 60)
             {
-                text = text + new string(' ', 60-text.Length);
+                text = text + new string(' ', 60 - text.Length);
             }
 
             if (ObjectCode != null && ObjectCode.Length > 0)
@@ -58,7 +71,7 @@ namespace sicxe_assembler.Models
                 lineNumberString = LineNumber.ToString("D6");
             }
 
-                string addressString;
+            string addressString;
 
             if (Address == -1)
             {
@@ -69,7 +82,7 @@ namespace sicxe_assembler.Models
                 addressString = Address.ToString("X4");
             }
 
-                return lineNumberString + " " + addressString + " " + text + " " + objCode;
+            return lineNumberString + " " + addressString + " " + text + " " + objCode;
         }
     }
 

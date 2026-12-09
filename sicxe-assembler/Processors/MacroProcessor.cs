@@ -1,13 +1,11 @@
 ﻿using sicxe_assembler.Exceptions;
 using sicxe_assembler.Models;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace sicxe_assembler.Processors
 {
+    /// <summary>
+    /// Expands macros
+    /// </summary>
     internal static class MacroProcessor
     {
         public static List<AssemblyLine> ExpandMacros(List<AssemblyLine> lines)
@@ -21,6 +19,8 @@ namespace sicxe_assembler.Processors
 
             foreach (AssemblyLine line in lines)
             {
+                // Macro Definitions
+
                 if (line.Instruction == "MACRO")
                 {
                     inMacro = true;
@@ -41,7 +41,7 @@ namespace sicxe_assembler.Processors
                     macroLines.Add(line);
                 }
 
-                if (line.Instruction == "MEND")
+                if (line.Instruction == "MEND") // End of macro definition
                 {
                     if (!inMacro)
                     {
@@ -59,6 +59,8 @@ namespace sicxe_assembler.Processors
                 {
                     if (macros.ContainsKey(line.Instruction))
                     {
+                        // Expanding macros
+                        // Convert current line into a comment (for listing)
                         line.Text = "." + line.Text;
                         line.LineType = LineType.Empty;
                         processedLines.Add(line);
@@ -67,6 +69,7 @@ namespace sicxe_assembler.Processors
                         int lineCount = 0;
                         string[] macroParams = [];
 
+                        // Expand the macro definition
                         foreach (AssemblyLine mline in macros[line.Instruction])
                         {
                             if (lineCount == 0)
@@ -84,7 +87,7 @@ namespace sicxe_assembler.Processors
 
                             AssemblyLine xline = mline.Copy();
 
-                            if (label != "")
+                            if (label != "") // If the original line had a label, add it to the first expanded line
                             {
                                 xline.Label = label;
                                 xline.Text = label + " " + xline.Text;

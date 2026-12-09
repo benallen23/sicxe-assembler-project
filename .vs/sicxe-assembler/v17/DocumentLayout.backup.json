@@ -1,12 +1,71 @@
 {
   "Version": 1,
   "WorkspaceRootPath": "C:\\Users\\sealb\\Documents\\sicxe-assembler\\",
-  "Documents": [],
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{68C42A9D-2A8B-4854-8FDE-9CCDFFB91B56}|sicxe-assembler\\sicxe-assembler.csproj|c:\\users\\sealb\\documents\\sicxe-assembler\\sicxe-assembler\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{68C42A9D-2A8B-4854-8FDE-9CCDFFB91B56}|sicxe-assembler\\sicxe-assembler.csproj|solutionrelative:sicxe-assembler\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{417D4204-C934-4C09-9073-4836296D9872}|AssemblerGUI\\AssemblerGUI.csproj|c:\\users\\sealb\\documents\\sicxe-assembler\\assemblergui\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{417D4204-C934-4C09-9073-4836296D9872}|AssemblerGUI\\AssemblerGUI.csproj|solutionrelative:assemblergui\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{68C42A9D-2A8B-4854-8FDE-9CCDFFB91B56}|sicxe-assembler\\sicxe-assembler.csproj|c:\\users\\sealb\\documents\\sicxe-assembler\\sicxe-assembler\\examples\\macros.txt||{8B382828-6202-11D1-8870-0000F87579D2}",
+      "RelativeMoniker": "D:0:0:{68C42A9D-2A8B-4854-8FDE-9CCDFFB91B56}|sicxe-assembler\\sicxe-assembler.csproj|solutionrelative:sicxe-assembler\\examples\\macros.txt||{8B382828-6202-11D1-8870-0000F87579D2}"
+    }
+  ],
   "DocumentGroupContainers": [
     {
       "Orientation": 0,
       "VerticalTabListWidth": 256,
-      "DocumentGroups": []
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 2,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "Form1.cs",
+              "DocumentMoniker": "C:\\Users\\sealb\\Documents\\sicxe-assembler\\AssemblerGUI\\Form1.cs",
+              "RelativeDocumentMoniker": "AssemblerGUI\\Form1.cs",
+              "ToolTip": "C:\\Users\\sealb\\Documents\\sicxe-assembler\\AssemblerGUI\\Form1.cs",
+              "RelativeToolTip": "AssemblerGUI\\Form1.cs",
+              "ViewState": "AgIAABEAAAAAAAAAAAArwB0AAAAJAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-09T02:42:21.484Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "macros.txt",
+              "DocumentMoniker": "C:\\Users\\sealb\\Documents\\sicxe-assembler\\sicxe-assembler\\examples\\macros.txt",
+              "RelativeDocumentMoniker": "sicxe-assembler\\examples\\macros.txt",
+              "ToolTip": "C:\\Users\\sealb\\Documents\\sicxe-assembler\\sicxe-assembler\\examples\\macros.txt",
+              "RelativeToolTip": "sicxe-assembler\\examples\\macros.txt",
+              "ViewState": "AgIAACEAAAAAAAAAAAAAADAAAAAFAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003109|",
+              "WhenOpened": "2026-12-09T02:42:08.074Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "Program.cs",
+              "DocumentMoniker": "C:\\Users\\sealb\\Documents\\sicxe-assembler\\sicxe-assembler\\Program.cs",
+              "RelativeDocumentMoniker": "sicxe-assembler\\Program.cs",
+              "ToolTip": "C:\\Users\\sealb\\Documents\\sicxe-assembler\\sicxe-assembler\\Program.cs",
+              "RelativeToolTip": "sicxe-assembler\\Program.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABAAAAA2AAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-09T02:25:45.698Z",
+              "EditorCaption": ""
+            }
+          ]
+        }
+      ]
     }
   ]
 }
